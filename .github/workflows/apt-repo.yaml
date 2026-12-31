@@ -1,0 +1,101 @@
+# Publishes a GPG-signed static APT repository containing the .deb assets
+# from GitHub Releases to GitHub Pages.
+#
+# Required repository setup:
+#   1. Settings -> Pages -> Source: GitHub Actions.
+#   2. Settings -> Secrets -> Actions: APT_GPG_PRIVATE_KEY (armored private
+#      signing key) and optionally APT_GPG_PASSPHRASE.
+name: Publish APT repository
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and deploy APT repository
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check signing key secret
+        id: check-key
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            if [ "$EVENT" = workflow_dispatch ]; then
+              echo "::error::APT_GPG_PRIVATE_KEY secret is not set."
+              exit 1
+            fi
+            echo "::notice::APT_GPG_PRIVATE_KEY secret is not set; skipping GitHub Pages APT repository publish."
+            echo "ready=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check-key.outputs.ready == 'true'
+
+      - name: Configure GitHub Pages
+        id: pages
+        if: steps.check-key.outputs.ready == 'true'
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: Install APT repository tools
+        if: steps.check-key.outputs.ready == 'true'
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            apt-utils dpkg-dev gnupg
+
+      - name: Download release .deb packages
+        if: steps.check-key.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/debs"
+          tags=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 \
+            --json tagName --jq '.[].tagName')
+          for tag in $tags; do
+            gh release download "$tag" --pattern '*.deb' --dir "$RUNNER_TEMP/debs" --clobber || true
+          done
+          ls -la "$RUNNER_TEMP/debs"
+
+      - name: Build signed APT repository
+        if: steps.check-key.outputs.ready == 'true'
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+          REPO_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -p "$GNUPGHOME"
+          chmod 700 "$GNUPGHOME"
+          printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          scripts/build-apt-repo.sh \
+            --debs "$RUNNER_TEMP/debs" \
+            --output "$RUNNER_TEMP/site" \
+            --repo-url "$REPO_URL"
+
+      - name: Upload GitHub Pages artifact
+        if: steps.check-key.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: steps.check-key.outputs.ready == 'true'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

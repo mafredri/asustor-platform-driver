@@ -1,0 +1,24 @@
+Source: asustor-platform-driver
+Section: kernel
+Priority: optional
+Maintainer: Mathias Fredriksson <mafredri@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-dkms,
+Standards-Version: 4.6.2
+Homepage: https://github.com/mafredri/asustor-platform-driver
+Rules-Requires-Root: no
+
+Package: asustor-platform-driver-dkms
+Architecture: all
+Depends:
+ ${misc:Depends},
+Recommends:
+ proxmox-default-headers | linux-headers-amd64 | linux-headers-generic | linux-headers,
+Description: Linux kernel platform drivers for ASUSTOR NAS hardware (DKMS)
+ Out-of-tree Linux kernel modules for ASUSTOR NAS LEDs, buttons, and
+ hardware monitoring (asustor, asustor_it87, and asustor_gpio_it87).
+ .
+ Hardware model detection happens at module load time, so this single
+ package supports all compatible ASUSTOR NAS models. DKMS automatically
+ builds and installs the modules for every installed kernel.

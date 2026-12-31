@@ -81,6 +81,40 @@ The following DMI system-manufacturer / system-product-name combinations are cur
 
 ## Installation
 
+### Debian / Ubuntu / Proxmox (DKMS `.deb` / APT repository)
+
+A single `asustor-platform-driver-dkms` package supports all compatible ASUSTOR NAS models (model detection happens at module load time) and uses DKMS to rebuild the modules automatically on kernel upgrades. Make sure your distribution's kernel headers package is installed (`linux-headers-amd64` on Debian, `linux-headers-generic` on Ubuntu, or `proxmox-default-headers` on Proxmox VE).
+
+If you previously installed the driver with `sudo make dkms`, remove that manual install first with `sudo make dkms_clean`.
+
+**Option 1: APT repository (recommended for automatic updates via `apt upgrade`)**
+
+```sh
+curl -fsSL https://mafredri.github.io/asustor-platform-driver/asustor-platform-driver.gpg \
+  | sudo tee /usr/share/keyrings/asustor-platform-driver.gpg >/dev/null
+
+sudo tee /etc/apt/sources.list.d/asustor-platform-driver.sources <<'EOF'
+Types: deb
+URIs: https://mafredri.github.io/asustor-platform-driver
+Suites: stable
+Components: main
+Signed-By: /usr/share/keyrings/asustor-platform-driver.gpg
+EOF
+
+sudo apt update
+sudo apt install asustor-platform-driver-dkms
+```
+
+**Option 2: Direct `.deb` download**
+
+Download `asustor-platform-driver-dkms_<version>_all.deb` from the [Releases](https://github.com/mafredri/asustor-platform-driver/releases) page and install it:
+
+```sh
+sudo apt install ./asustor-platform-driver-dkms_<version>_all.deb
+```
+
+### From source
+
 ```
 git clone https://github.com/mafredri/asustor-platform-driver
 cd asustor-platform-driver
