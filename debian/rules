@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+include /usr/share/dpkg/pkg-info.mk
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	# DKMS builds the kernel modules on the target system.
+
+override_dh_auto_install:
+	install -d debian/asustor-platform-driver-dkms/usr/src/asustor-platform-driver-$(DEB_VERSION_UPSTREAM)
+	install -m 644 Kbuild $(filter-out %.mod.c,$(wildcard *.c)) \
+		debian/asustor-platform-driver-dkms/usr/src/asustor-platform-driver-$(DEB_VERSION_UPSTREAM)/
+
+override_dh_auto_clean:
+	# Nothing built in the source tree.

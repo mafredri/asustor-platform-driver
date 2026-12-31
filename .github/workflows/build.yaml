@@ -128,6 +128,13 @@ jobs:
           esac
           .github/scripts/test-dkms.sh
 
+      - name: Debian package and APT repository
+        if: startsWith(matrix.image, 'debian:') || startsWith(matrix.image, 'ubuntu:')
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            debhelper dh-dkms dpkg-dev apt-utils gnupg
+          .github/scripts/test-deb.sh
+
   kernel-org-matrix:
     name: List kernel.org releases
     needs: changes

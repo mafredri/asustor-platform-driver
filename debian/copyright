@@ -1,0 +1,19 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: asustor-platform-driver
+Source: https://github.com/mafredri/asustor-platform-driver
+
+Files: *
+Copyright: asustor-platform-driver contributors
+License: GPL-2+
+
+Files: asustor_gpl2.c asustor_gpio_it87.c
+Copyright: Linux kernel contributors
+License: GPL-2
+
+License: GPL-2
+ On Debian systems, the full text of the GNU General Public License
+ version 2 can be found in `/usr/share/common-licenses/GPL-2'.
+
+License: GPL-2+
+ On Debian systems, the full text of the GNU General Public License
+ version 2 can be found in `/usr/share/common-licenses/GPL-2'.
